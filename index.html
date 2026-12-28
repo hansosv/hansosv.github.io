@@ -2,21 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>osvold.xyz</title>
+    <meta name="description" content="A fjord. A boat. Questionable fishing.">
+    <meta name="theme-color" content="#0b1230">
+    <meta property="og:title" content="osvold.xyz">
+    <meta property="og:description" content="A fjord. A boat. Questionable fishing.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://osvold.xyz/">
+    <meta property="og:image" content="https://osvold.xyz/og.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎣%3C/text%3E%3C/svg%3E">
+    <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;500&display=swap" rel="stylesheet">
   </head>
   <body>
-      <div class="container">
-          <div class="item item-top"></div>
-          <div class="item">
-            <h1>osvold.xyz</h1>
-          </div>
-          <div class="item item-bottom"></div>
+    <main>
+      <canvas id="fjord" aria-hidden="true"></canvas>
+      <h1>osvold.xyz</h1>
+      <button id="boat" type="button" aria-label="Go fishing"></button>
+      <div class="hud">
+        <p id="caption" role="status"></p>
+        <div class="sky">
+          <button id="now" type="button" hidden>Now</button>
+          <label>
+            <span id="clock"></span>
+            <input id="time" type="range" min="0" max="1439" step="1" aria-label="Time of day">
+          </label>
+        </div>
       </div>
+    </main>
+    <script src="scene.js"></script>
+    <script src="fishing.js"></script>
+    <script src="main.js"></script>
   </body>
 </html>
