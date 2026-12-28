@@ -4,36 +4,50 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>osvold.xyz</title>
-    <meta name="description" content="A fjord. A boat. Questionable fishing.">
-    <meta name="theme-color" content="#0b1230">
+    <meta name="description" content="One Hans, itemised. Turn the sound on.">
+    <meta name="theme-color" content="#d8371c">
     <meta property="og:title" content="osvold.xyz">
-    <meta property="og:description" content="A fjord. A boat. Questionable fishing.">
+    <meta property="og:description" content="One Hans, itemised. Turn the sound on.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://osvold.xyz/">
-    <meta property="og:image" content="https://osvold.xyz/og.jpg">
+    <meta property="og:image" content="https://osvold.xyz/og-kasse.jpg">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎣%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧾%3C/text%3E%3C/svg%3E">
+    <!-- Raise ?v= everywhere here when files change, so no browser mixes old and new ones. -->
     <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="kasse.css?v=3">
+    <script type="importmap">
+      { "imports": {
+        "three": "./vendor/three.js?v=188",
+        "wall": "./js/wall.js?v=3",
+        "items": "./js/items.js?v=3",
+        "music": "./js/music.js?v=3",
+        "words": "./js/words.js?v=3"
+      } }
+    </script>
   </head>
   <body>
     <main>
-      <canvas id="fjord" aria-hidden="true"></canvas>
+      <canvas id="stage" aria-hidden="true"></canvas>
       <h1>osvold.xyz</h1>
-      <button id="boat" type="button" aria-label="Go fishing"></button>
-      <div class="hud">
-        <p id="caption" role="status"></p>
-        <div class="sky">
-          <button id="now" type="button" hidden>Now</button>
-          <label>
-            <span id="clock"></span>
-            <input id="time" type="range" min="0" max="1439" step="1" aria-label="Time of day">
-          </label>
+      <div id="goods"></div>
+      <div class="desk">
+        <p id="hint"></p>
+        <div class="switches">
+          <button id="sound" type="button" role="switch" aria-checked="true"></button>
+          <button id="gpu" type="button" role="switch" aria-checked="true"></button>
         </div>
       </div>
+      <section id="receipt" aria-live="polite" hidden>
+        <div class="paper">
+          <p class="shop">OSVOLD.XYZ</p>
+          <p class="meta" id="meta"></p>
+          <ul id="lines"></ul>
+          <p class="total"><span id="totalLabel"></span><span id="total"></span></p>
+          <div id="paid" hidden></div>
+        </div>
+      </section>
     </main>
-    <script src="scene.js"></script>
-    <script src="fishing.js"></script>
-    <script src="main.js"></script>
+    <script type="module" src="js/main.js?v=3"></script>
   </body>
 </html>

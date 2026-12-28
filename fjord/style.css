@@ -1,23 +1,26 @@
 @font-face {
   font-family: 'Bowlby One';
-  src: url(fonts/bowlby-one.woff2) format('woff2');
+  src: url(../fonts/bowlby-one.woff2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Familjen Grotesk';
-  src: url(fonts/familjen-grotesk-600.woff2) format('woff2');
+  src: url(../fonts/familjen-grotesk-600.woff2) format('woff2');
   font-weight: 600;
   font-display: swap;
 }
 
 :root {
   --ink: #fff6e6;
-  --edge: clamp(18px, 3vw, 40px);
+  --edge: clamp(18px, 3vw, 2.5rem);
 }
 
 * { box-sizing: border-box; margin: 0; }
 
 html, body { height: 100%; }
+
+/* Text grows with the scene on big screens. */
+html { font-size: clamp(100%, 1.6vh, 2.75rem); }
 
 body {
   overflow: hidden;
@@ -94,8 +97,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 input[type=range] {
   appearance: none;
-  width: 190px;
-  height: 28px;
+  width: 12rem;
+  height: 1.75rem;
   background: none;
   cursor: grab;
 }
@@ -103,11 +106,11 @@ input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(
 input[type=range]::-moz-range-track { height: 2px; background: var(--ink); }
 input[type=range]::-webkit-slider-thumb {
   appearance: none;
-  width: 20px; height: 20px; margin-top: -9px;
+  width: 1.25rem; height: 1.25rem; margin-top: calc(1px - .625rem);
   border-radius: 50%; background: #ffc46b;
 }
 input[type=range]::-moz-range-thumb {
-  width: 20px; height: 20px; border: 0;
+  width: 1.25rem; height: 1.25rem; border: 0;
   border-radius: 50%; background: #ffc46b;
 }
 
