@@ -159,10 +159,13 @@
   canvas.addEventListener('pointercancel', release);
 
   // ---- layout
+  const boat = document.createElement('canvas'), ctx = boat.getContext('2d');
   function resize() {
     scene.resize();
-    const { w, h, boat, boatS, lift } = scene.layout, u = boatS / 800 * h;
-    const cx = w / 2 + boat[0] * h, cy = h - (boat[1] + lift) * h;
+    const { w, h, boat: at, boatS, lift } = scene.layout, u = boatS / 800 * h;
+    const cx = w / 2 + at[0] * h, cy = h - (at[1] + lift) * h;
+    boat.width = boat.height = Math.round(Math.min(1400, Math.max(800, boatS * canvas.height)));
+    ctx.setTransform(boat.width / 800, 0, 0, boat.width / 800, 0, 0);
     Object.assign(boatButton.style, {
       left: `${cx - 225 * u}px`, top: `${cy - 275 * u}px`, width: `${490 * u}px`, height: `${315 * u}px`,
     });
@@ -172,9 +175,6 @@
   document.body.classList.add('live');
 
   // ---- loop
-  const boat = document.createElement('canvas');
-  boat.width = boat.height = 800;
-  const ctx = boat.getContext('2d');
   let last = 0, slow = 0, frames = 0, lost = false;
   canvas.addEventListener('webglcontextlost', () => { lost = true; document.body.classList.remove('live'); canvas.hidden = true; });
 
@@ -183,7 +183,7 @@
     const dt = Math.min(100, ms - last || 16);
     last = ms;
     if (++frames > 20) slow = dt > 38 ? slow + 1 : Math.max(0, slow - .5);
-    if (slow > 25) { slow = 0; frames = 0; scene.lowerQuality(); }
+    if (slow > 25) { slow = 0; frames = 0; scene.lowerQuality(); resize(); }
 
     // With reduced motion the water stands still until you touch something.
     const rippling = state.time - Math.max(...rings.map(r => r[2])) < 4;
