@@ -164,7 +164,7 @@
     const { w, h, boat, boatS, lift } = scene.layout, u = boatS / 800 * h;
     const cx = w / 2 + boat[0] * h, cy = h - (boat[1] + lift) * h;
     Object.assign(boatButton.style, {
-      left: `${cx - 225 * u}px`, top: `${cy - 250 * u}px`, width: `${490 * u}px`, height: `${290 * u}px`,
+      left: `${cx - 225 * u}px`, top: `${cy - 275 * u}px`, width: `${490 * u}px`, height: `${315 * u}px`,
     });
   }
   addEventListener('resize', resize);
