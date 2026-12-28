@@ -23,15 +23,16 @@ float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(hash2(i), hash2(i+vec2(1,0)), f.x), mix(hash2(i+vec2(0,1)), hash2(i+vec2(1,1)), f.x), f.y); }
 
 // Cracked rock: a flat shade per cell.
-float shards(vec2 p){
+float shards(vec2 p, out vec2 centre){
   vec2 i = floor(p), f = fract(p); float best = 9., id = 0.;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(x, y); float h = hash2(i + g);
     vec2 o = g + vec2(h, hash2(i + g + 31.)) - f; float d = dot(o, o);
-    if (d < best) { best = d; id = h; }
+    if (d < best) { best = d; id = h; centre = p + o; }
   }
   return id;
 }
+float shards(vec2 p){ vec2 c; return shards(p, c); }
 float zig(float x){ float i = floor(x); return mix(hash(i), hash(i + 1.), fract(x)); }
 
 // Pointy in the way Norwegian mountains are pointy.
@@ -91,55 +92,65 @@ vec3 sky(vec2 p){
   return c;
 }
 
-void mountains(vec2 p, inout vec3 c){
-  float half_ = .5 * uRes.x / uRes.y;
-  float dir = clamp((uNight > .5 ? uMoon.x : uSun.x) - p.x, -.6, .6);
-  for (int i = 0; i < 3; i++) {
+// Front to back, so nothing hidden gets computed. Returns colour and coverage.
+vec4 mountains(vec2 p){
+  vec3 c = vec3(0.); float a = 0.;
+  float half_ = .5 * uRes.x / uRes.y, alt = p.y - H, px = 1. / uRes.y;
+  float dir = clamp(((uNight > .5 ? uMoon.x : uSun.x) - p.x) * 5., -1., 1.);
+  for (int i = 2; i >= 0; i--) {
     float k = float(i);
     float f = 2.1 + k * .7, s = 11.7 + k * 31.3;
     float open = smoothstep(.0, .35 + max(half_, .4), abs(p.x + .05 - .04 * k));
-    float amp = mix(.30 - .09 * k, .44 - .07 * k, open);
-    float top = H + amp * ridge(p.x * f + s) - .02 - k * .02;
-    float below = top - p.y;
-    if (below > -.004) {
-      float jag = (zig(p.y * 34. + k * 5.) - .5) * .040 + (zig(p.y * 120. + p.x * 9.) - .5) * .014;
-      float x = p.x + jag;
-      float slope = (ridge((x + .006) * f + s) - ridge((x - .006) * f + s)) * 9.;
-      float lit = smoothstep(-.16, .16, -slope * clamp(dir * 7., -1., 1.) - below * 1.2 + .1 + .12 * (1. - min(abs(dir) * 7., 1.)));
-      vec3 rock = mix(vec3(.17, .21, .33), vec3(.42, .36, .40), lit);
-      vec3 forest = mix(vec3(.07, .15, .17), vec3(.16, .27, .20), lit);
-      float alt = p.y - H;
-      float line = mix(.25, .055, uWinter) + (n2(vec2(p.x * 30., p.y * 22.)) - .5) * .09;
-      vec3 m = mix(forest, rock, smoothstep(.03, .10, alt + (n1(p.x * 90.) - .5) * .03));
-      m = mix(m, mix(vec3(.50, .60, .84), vec3(1.0, .97, .95), lit), smoothstep(line, line + .012, alt));
-      m *= uAmb + uLight * lit * .55 * (1. - uNight * .7);
-      float haze = (.62 - k * .22) * mix(1., .6, smoothstep(0., .3, alt));
-      m = mix(m, mix(uLow, uMid, .35), haze);
-      c = mix(c, m, smoothstep(-.0012, .0012, below));
-    }
+    float amp = mix(.30 - .09 * k, .44 - .07 * k, open), foot = .02 + k * .02;
+    if (alt > amp * .95 - foot) continue;
+    float below = amp * ridge(p.x * f + s) - foot - alt;
+    float cover = smoothstep(-px, px, below) * (1. - a);
+    if (cover <= 0.) continue;
+
+    // Each rock face is flat and gets one shade, from how the ridge above it leans.
+    vec2 q = vec2(p.x * 15. + alt * (k == 1. ? 7. : -7.), alt * 13.) + s, at;
+    float id = shards(q, at);
+    float x = p.x + (at.x - q.x) / 15.;
+    float slope = (ridge((x + .03) * f + s) - ridge((x - .03) * f + s)) * 3.2;
+    float lit = clamp(.5 - slope * dir + (id - .5) * .55 + .12 * (1. - abs(dir)), 0., 1.);
+    lit = smoothstep(.22, .78, lit);
+
+    vec3 rock = mix(vec3(.17, .21, .33), vec3(.42, .36, .40), lit);
+    vec3 forest = mix(vec3(.07, .15, .17), vec3(.16, .27, .20), lit * .6 + .2 * n1(p.x * 70.));
+    float line = mix(.25, .055, uWinter) + (zig(p.x * 55. + k * 9.) - .5) * .035 + (id - .5) * .05;
+    float trees = .030 + .022 * n1(p.x * 9. + s) + .012 * abs(fract(p.x * 85. + k * .4) * 2. - 1.) * (.4 + hash(floor(p.x * 85. + k * .4)));
+    vec3 m = mix(rock, mix(vec3(.50, .60, .84), vec3(1.0, .97, .95), lit), smoothstep(line - px, line + px, alt));
+    m = mix(forest, m, smoothstep(trees - px, trees + px, alt));
+    m *= uAmb + uLight * lit * .55 * (1. - uNight * .7);
+    float haze = (.62 - k * .22) * mix(1., .6, smoothstep(0., .3, alt));
+    m = mix(m, mix(uLow, uMid, .35), haze);
+    c += m * cover; a += cover;
+    if (a > .995) break;
   }
   // a few lit windows along the shore
   vec2 g = vec2(p.x * 26., (p.y - H) * 60.); float id = floor(g.x);
   float on = step(.72, hash(id + 40.)) * step(.02, p.y - H + .02);
   vec2 q = vec2(fract(g.x) - .5, g.y - .5 - hash(id + 3.) * 1.4);
-  c += vec3(1., .68, .28) * on * uNight * (smoothstep(.12, .05, length(q)) * 1.2 + .22 * exp(-length(q) * 5.));
+  c += vec3(1., .68, .28) * on * uNight * (smoothstep(.12, .05, length(q)) * 1.2 + .22 * exp(-length(q) * 5.)) * a;
+  return vec4(c, a);
 }
 
 vec4 nameTex(vec2 p){
   vec2 uv = (p - uName.xy) / uName.zw;
   if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return vec4(0);
-  return texture2D(tName, uv);
+  vec4 t = texture2D(tName, uv);
+  float soft = clamp(1024. / (uName.z * uRes.y), .06, .5);   // the texture is 2048 wide: sharpen it when stretched
+  t.rb = smoothstep(.5 - soft, .5 + soft, t.rb);
+  return t;
 }
 
 void letters(vec2 p, inout vec3 c){
-  if (p.y < L || p.y > uName.y + uName.w + .01) return;
+  if (p.y < L || p.y > uName.y + uName.w + .01 || abs(p.x) > uName.z * .5 + .01) return;
   vec2 light = uNight > .5 ? uMoon : uSun;
   float dir = clamp((light.x - p.x) * 3., -1., 1.);
   float unit = uName.z * .0034;
-  float m = nameTex(p).r, side = 0.;
-  // sides recede towards a vanishing point on the horizon
-  if (m < .99) for (int i = 1; i < 19; i++)
-    side = max(side, nameTex(vec2(0., H) + (p - vec2(0., H)) * (1. + float(i) * .0085)).r);
+  vec4 cut = nameTex(p);         // face, soft copy, receding sides
+  float m = cut.r, side = cut.b;
   vec3 lit = uAmb + uLight * .5 * (1. - uNight * .7);
 
   float crack = shards(vec2(p.x * 34. + p.y * 12., p.y * 19.));
@@ -147,7 +158,7 @@ void letters(vec2 p, inout vec3 c){
   vec3 dark = vec3(.15, .16, .29) * (.8 + .35 * crack) * uAmb;
   c = mix(c, mix(dark, uLow, .08), side);
 
-  float rim = nameTex(p).g - nameTex(p + vec2(dir * 4., 3.) * unit).g;
+  float rim = cut.g - nameTex(p + vec2(dir * 4., 3.) * unit).g;
   vec3 rock = mix(vec3(.40, .38, .50), vec3(.70, .64, .68), crack * .75 + grit * .25);
   rock *= lit * (.66 + .34 * smoothstep(L, L + .09, p.y));
   rock += uLight * clamp(rim, 0., 1.) * .5 * (1. - uNight * .6);
@@ -176,7 +187,10 @@ vec3 lamp(vec2 p){
   return vec3(1., .62, .25) * (exp(-d * 26.) * .8 + exp(-d * 9.) * .22) * uLamp;
 }
 
-vec3 world(vec2 p){ vec3 c = sky(p); if (p.y < H + .5) mountains(p, c); return c; }
+vec3 world(vec2 p){
+  vec4 m = p.y < H + .45 ? mountains(p) : vec4(0.);
+  return m.a > .995 ? m.rgb : m.rgb + sky(p) * (1. - m.a);
+}
 
 void main(){
   vec2 p = vec2((gl_FragCoord.x - .5 * uRes.x) / uRes.y, gl_FragCoord.y / uRes.y - uLift);
@@ -370,7 +384,23 @@ function drawName(stacked) {
   p.moveTo(cabinX - 54 * k, cy - 42 * k); p.lineTo(cabinX, cy - 80 * k); p.lineTo(cabinX + 54 * k, cy - 42 * k); p.fill();
   p.strokeStyle = '#f7f4f2'; p.lineWidth = 8 * k; p.beginPath();
   p.moveTo(cabinX - 55 * k, cy - 43 * k); p.lineTo(cabinX, cy - 82 * k); p.lineTo(cabinX + 55 * k, cy - 43 * k); p.stroke();
-  return { name: out, props, ratio: HH / W };
+
+  // The sides recede towards a vanishing point on the horizon. They only depend on the layout,
+  // so they are drawn once here (blue) instead of in every frame.
+  const solid = tint(sharp, '#00f'), full = make();
+  const carve = width => {
+    const f = full.getContext('2d'), vx = W / 2, vy = HH - (HORIZON - SHORE) / width * W;
+    const sides = make(), d = sides.getContext('2d');
+    for (let i = 0; i <= 60; i++) {
+      const k = 1 / (1 + i * .0026);
+      d.setTransform(k, 0, 0, k, vx * (1 - k), vy * (1 - k));
+      d.drawImage(solid, 0, 0);
+    }
+    f.globalCompositeOperation = 'copy'; f.drawImage(out, 0, 0);
+    f.globalCompositeOperation = 'lighter'; f.drawImage(sides, 0, 0);
+    return full;
+  };
+  return { carve, props, ratio: HH / W };
 }
 
 // ---- WebGL plumbing ------------------------------------------------------
@@ -411,19 +441,23 @@ function createScene(canvas) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const setName = texture(0, 'tName'), setProps = texture(1, 'tProps'), setBoat = texture(2, 'tBoat');
 
-  let quality = Math.min(window.devicePixelRatio || 1, 1.75), stacked = null, art;
+  let effort = 1, stacked = null, art, carved;
   const layout = {};
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    // Sharp where it matters, within what an ordinary graphics card can fill.
+    const pixels = Math.max(4.2e6 * effort, 1.6e6);
+    const quality = Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(pixels / (w * h)));
     canvas.width = Math.round(w * quality); canvas.height = Math.round(h * quality);
     gl.viewport(0, 0, canvas.width, canvas.height);
     const aspect = w / h, tall = aspect < .95;
     if (tall !== stacked) {
       stacked = tall; art = drawName(tall);
-      setName(art.name); setProps(art.props);
+      setProps(art.props); carved = 0;
     }
-    const width = Math.min(aspect * .9, tall ? .62 : 1.5);
+    const width = Math.min(aspect * .9, tall ? .62 : 1.7);
+    if (width !== carved) { carved = width; setName(art.carve(width)); }
     Object.assign(layout, {
       w, h, aspect,
       name: [-width / 2, SHORE, width, width * art.ratio],
@@ -453,6 +487,6 @@ function createScene(canvas) {
   return {
     layout, resize, draw,
     // Slower machines get fewer pixels instead of fewer frames.
-    lowerQuality() { if (quality > .6) { quality = Math.max(.6, quality * .8); resize(); } },
+lowerQuality() { if (effort > .5) { effort = Math.max(.5, effort * .8); resize(); } },
   };
 }
